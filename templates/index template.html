@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CineTix - Pesan Tiket Bioskop Online</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Penambahan kecil khusus fitur baru: unggah bukti & status dinamis (memakai variabel CSS lama) -->
+  <style>
+    #payment-proof { width:100%; padding:10px 12px; background:var(--bg); border:1px dashed var(--border); border-radius:8px; color:var(--text-muted); font-size:0.85rem; font-family:inherit; }
+    #payment-proof:focus { outline:none; border-color:var(--red); }
+    #proof-preview { display:none; margin-top:10px; max-height:150px; border-radius:8px; border:1px solid var(--border); object-fit:cover; }
+    .status-badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:0.75rem; font-weight:700; margin-left:6px; vertical-align:middle; }
+    .status-pending  { background:rgba(251,191,36,0.15); color:#fbbf24; }
+    .status-verified { background:rgba(34,197,94,0.15);  color:#22c55e; }
+    .status-rejected { background:rgba(229,9,20,0.15);    color:#e50914; }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="#" class="logo" onclick="showHome()">
+        <span class="logo-icon">▶</span> CineTix
+      </a>
+      <div class="nav-links">
+        <a href="#" onclick="showHome()" class="nav-link active" id="nav-home">Beranda</a>
+        <a href="#" onclick="showMyTickets()" class="nav-link" id="nav-tickets">Tiket Saya</a>
+        <a href="/admin" class="nav-link" id="nav-admin" style="display:none;">Admin</a>
+      </div>
+      <div class="nav-right">
+        <span class="location">📍 Jakarta</span>
+        <div id="auth-area">
+          <button class="btn btn-outline btn-sm" onclick="openAuthModal('login')">Masuk</button>
+          <button class="btn btn-primary btn-sm" onclick="openAuthModal('register')">Daftar</button>
+        </div>
+        <div id="user-area" style="display:none;">
+          <span class="user-greeting" id="user-greeting">Halo, User</span>
+          <button class="btn btn-outline btn-sm" onclick="logout()">Keluar</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Auth Modal -->
+  <div class="modal-overlay" id="auth-modal" style="display:none;">
+    <div class="modal">
+      <button class="modal-close" onclick="closeAuthModal()">×</button>
+      <div class="modal-tabs">
+        <button class="modal-tab active" id="tab-login" onclick="switchAuthTab('login')">Masuk</button>
+        <button class="modal-tab" id="tab-register" onclick="switchAuthTab('register')">Daftar</button>
+      </div>
+
+      <!-- Login Form -->
+      <div id="login-form" class="auth-form">
+        <h3>Masuk ke CineTix</h3>
+        <p class="auth-desc">Masuk untuk memesan tiket dan menyimpan riwayat</p>
+        
+        <button class="btn-google" onclick="loginWithGoogle()">
+          <span class="google-icon">G</span> Lanjutkan dengan Google
+        </button>
+        
+        <div class="divider"><span>atau</span></div>
+        
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="login-email" placeholder="email@contoh.com" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="login-password" placeholder="Masukkan password" />
+        </div>
+        <button class="btn btn-primary btn-block" onclick="doLogin()">Masuk</button>
+        <p class="auth-switch">Belum punya akun? <a href="#" onclick="switchAuthTab('register')">Daftar sekarang</a></p>
+      </div>
+
+      <!-- Register Form -->
+      <div id="register-form" class="auth-form" style="display:none;">
+        <h3>Daftar Akun Baru</h3>
+        <p class="auth-desc">Buat akun untuk mulai memesan tiket bioskop</p>
+        
+        <button class="btn-google" onclick="loginWithGoogle()">
+          <span class="google-icon">G</span> Daftar dengan Google
+        </button>
+        
+        <div class="divider"><span>atau</span></div>
+        
+        <div class="form-group">
+          <label>Nama Lengkap</label>
+          <input type="text" id="reg-name" placeholder="Nama sesuai KTP / identitas" />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <small class="hint">Gunakan email berakhiran @cinetix.com</small>
+          <input type="email" id="reg-email" placeholder="nama@cinetix.com" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="reg-password" placeholder="Minimal 6 karakter" />
+        </div>
+        <button class="btn btn-primary btn-block" onclick="doRegister()">Daftar</button>
+        <p class="auth-switch">Sudah punya akun? <a href="#" onclick="switchAuthTab('login')">Masuk</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main id="app">
+    <!-- HOME VIEW -->
+    <section id="home-view" class="view active">
+      <div class="hero">
+        <div class="hero-content">
+          <span class="badge">FEATURED</span>
+          <h1>Nikmati Pengalaman<br><span class="highlight">Bioskop Terbaik</span></h1>
+          <p>Dapatkan tiket mudah, cepat, dan aman untuk film favorit Anda.</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" onclick="document.getElementById('movies-section').scrollIntoView({behavior:'smooth'})">
+              🎟 Pesan Tiket Sekarang
+            </button>
+          </div>
+          <div class="hero-features">
+            <span>✓ Aman & Terpercaya</span>
+            <span>✓ Konfirmasi Instan</span>
+            <span>✓ Tiket Digital</span>
+          </div>
+        </div>
+      </div>
+
+      <section id="movies-section" class="section">
+        <div class="section-header">
+          <h2>Sedang Tayang</h2>
+          <span class="subtitle">Pilih film favoritmu dan pesan kursi sekarang</span>
+        </div>
+        <div class="movies-grid" id="movies-grid">
+          <!-- Movies rendered by JS -->
+        </div>
+      </section>
+    </section>
+
+    <!-- MOVIE DETAIL VIEW -->
+    <section id="detail-view" class="view">
+      <div class="detail-container">
+        <button class="btn-back" onclick="showHome()">← Kembali</button>
+        <div class="detail-header" id="detail-header">
+          <!-- Filled by JS -->
+        </div>
+        <div class="showtimes-section">
+          <h3>Pilih Jadwal Tayang</h3>
+          <div class="showtimes-list" id="showtimes-list">
+            <!-- Filled by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEAT SELECTION VIEW -->
+    <section id="seat-view" class="view">
+      <div class="seat-container">
+        <button class="btn-back" onclick="backToDetail()">← Kembali ke Jadwal</button>
+        
+        <div class="seat-header" id="seat-header">
+          <!-- Filled by JS -->
+        </div>
+
+        <div class="seat-layout">
+          <div class="screen">LAYAR</div>
+          
+          <div class="seat-map" id="seat-map">
+            <!-- Seats rendered by JS -->
+          </div>
+
+          <div class="seat-legend">
+            <div class="legend-item"><span class="seat available"></span> Tersedia</div>
+            <div class="legend-item"><span class="seat occupied"></span> Terisi</div>
+            <div class="legend-item"><span class="seat selected"></span> Dipilih</div>
+          </div>
+        </div>
+
+        <div class="booking-summary" id="booking-summary">
+          <h4>Ringkasan Pesanan</h4>
+          <div id="summary-content">
+            <p class="empty-msg">Pilih kursi untuk melihat ringkasan</p>
+          </div>
+          <button class="btn btn-primary btn-block" id="btn-book" disabled onclick="goToPayment()">
+            Lanjut ke Pembayaran
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAYMENT VIEW -->
+    <section id="payment-view" class="view">
+      <div class="payment-container">
+        <button class="btn-back" onclick="backToSeats()">← Kembali ke Pilih Kursi</button>
+        
+        <h2 class="payment-title">Pembayaran</h2>
+        <p class="payment-subtitle">Pilih metode pembayaran dan selesaikan transaksi</p>
+
+        <div class="payment-grid">
+          <!-- Order Summary -->
+          <div class="payment-summary-card">
+            <h3>Ringkasan Pesanan</h3>
+            <div id="payment-summary-content">
+              <!-- Filled by JS -->
+            </div>
+          </div>
+
+          <!-- Payment Methods -->
+          <div class="payment-methods-card">
+            <h3>Metode Pembayaran</h3>
+            <div class="payment-methods" id="payment-methods">
+              <label class="payment-option">
+                <input type="radio" name="payment" value="gopay" checked>
+                <div class="payment-option-content">
+                  <span class="payment-icon">💚</span>
+                  <div>
+                    <strong>GoPay</strong>
+                    <small>Bayar dengan saldo GoPay</small>
+                  </div>
+                </div>
+              </label>
+              <label class="payment-option">
+                <input type="radio" name="payment" value="ovo">
+                <div class="payment-option-content">
+                  <span class="payment-icon">💜</span>
+                  <div>
+                    <strong>OVO</strong>
+                    <small>Bayar dengan saldo OVO</small>
+                  </div>
+                </div>
+              </label>
+              <label class="payment-option">
+                <input type="radio" name="payment" value="dana">
+                <div class="payment-option-content">
+                  <span class="payment-icon">💙</span>
+                  <div>
+                    <strong>DANA</strong>
+                    <small>Bayar dengan saldo DANA</small>
+                  </div>
+                </div>
+              </label>
+              <label class="payment-option">
+                <input type="radio" name="payment" value="bca">
+                <div class="payment-option-content">
+                  <span class="payment-icon">🏦</span>
+                  <div>
+                    <strong>Transfer Bank BCA</strong>
+                    <small>Virtual Account BCA</small>
+                  </div>
+                </div>
+              </label>
+              <label class="payment-option">
+                <input type="radio" name="payment" value="mandiri">
+                <div class="payment-option-content">
+                  <span class="payment-icon">🏦</span>
+                  <div>
+                    <strong>Transfer Bank Mandiri</strong>
+                    <small>Virtual Account Mandiri</small>
+                  </div>
+                </div>
+              </label>
+              <label class="payment-option">
+                <input type="radio" name="payment" value="credit">
+                <div class="payment-option-content">
+                  <span class="payment-icon">💳</span>
+                  <div>
+                    <strong>Kartu Kredit / Debit</strong>
+                    <small>Visa, Mastercard, JCB</small>
+                  </div>
+                </div>
+              </label>
+            </div>
+
+            <div class="payment-note">
+              <p>🔒 Pembayaran aman dan terenkripsi. Unggah bukti transfer; pesanan berstatus Menunggu Verifikasi hingga dikonfirmasi admin.</p>
+            </div>
+
+            <div class="form-group" style="margin-top:16px;">
+              <label>Bukti Pembayaran (foto struk / transfer)</label>
+              <label class="dropzone">⬆️ Pilih gambar (maks. 2 MB)<input type="file" id="payment-proof" accept="image/*" /></label>
+              <img id="proof-preview" alt="Pratinjau bukti pembayaran" />
+              <button type="button" class="btn btn-outline btn-sm" id="proof-remove" hidden>Hapus gambar</button>
+            </div>
+
+            <button class="btn btn-primary btn-block" id="btn-pay" onclick="processPayment()">
+              Bayar Sekarang
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONFIRMATION VIEW -->
+    <section id="confirm-view" class="view">
+      <div class="confirm-container">
+        <div class="success-icon">✓</div>
+        <h2>Pembayaran Berhasil!</h2>
+        <p class="success-msg" id="confirm-msg">Terima kasih telah memesan di CineTix. E-ticket Anda sudah siap.</p>
+        
+        <div class="e-ticket" id="e-ticket">
+          <!-- Filled by JS -->
+        </div>
+
+        <div class="confirm-actions">
+          <button class="btn btn-primary" onclick="printTicket()">🖨 Cetak / Simpan Tiket</button>
+          <button class="btn btn-outline" onclick="showMyTickets()">Lihat Tiket Saya</button>
+          <button class="btn btn-outline" onclick="showHome()">Kembali ke Beranda</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MY TICKETS VIEW -->
+    <section id="tickets-view" class="view">
+      <div class="tickets-container">
+        <h2>Tiket Saya</h2>
+        <div id="tickets-list">
+          <!-- Filled by JS -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>© 2026 CineTix — Sistem Pemesanan Tiket Bioskop Online</p>
+  </footer>
+
+  <script src="/static/js/toast.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
