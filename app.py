@@ -17,7 +17,7 @@ if not SECRET:
     if not os.path.exists(KEY):
         open(KEY, "w").write(secrets.token_hex(32))
     SECRET = open(KEY).read()
-app = Flask(__name__)
+app = Flask(__name__, template_folder="index")
 app.config.update(SECRET_KEY=SECRET, MAX_CONTENT_LENGTH=3 * 1024 * 1024,
                   SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
 DOMAIN_ERROR = "Pendaftaran hanya boleh menggunakan email @cinetix.com. Gunakan email seperti nama@cinetix.com."
