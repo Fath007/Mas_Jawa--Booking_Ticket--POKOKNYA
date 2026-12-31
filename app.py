@@ -12,10 +12,13 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 UPLOADS = os.path.join(BASE, "static", "uploads")
 KEY = os.path.join(BASE, ".secret_key")
 os.makedirs(UPLOADS, exist_ok=True)
-if not os.path.exists(KEY):
-    open(KEY, "w").write(secrets.token_hex(32))
+SECRET = os.environ.get("SECRET_KEY")  # di hosting, isi lewat environment variable
+if not SECRET:
+    if not os.path.exists(KEY):
+        open(KEY, "w").write(secrets.token_hex(32))
+    SECRET = open(KEY).read()
 app = Flask(__name__)
-app.config.update(SECRET_KEY=open(KEY).read(), MAX_CONTENT_LENGTH=3 * 1024 * 1024,
+app.config.update(SECRET_KEY=SECRET, MAX_CONTENT_LENGTH=3 * 1024 * 1024,
                   SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
 DOMAIN_ERROR = "Pendaftaran hanya boleh menggunakan email @cinetix.com. Gunakan email seperti nama@cinetix.com."
 METHODS = {"gopay", "ovo", "dana", "bri", "credit"}
@@ -277,11 +280,24 @@ def seed():
                 cur.execute("INSERT IGNORE INTO showtimes VALUES(%s,%s,%s,%s,%s,%s)", (f"{i}-{day}-{t}", i, day, t, cin, stu))
     cur.execute("INSERT IGNORE INTO users(name,email,password,role) VALUES(%s,%s,%s,'admin')",
               ("Admin CineTix", "admin@cinetix.com", generate_password_hash("admin123")))
+    if os.environ.get("ADMIN_PASSWORD"):  # ganti password bawaan saat di-hosting
+        cur.execute("UPDATE users SET password=%s WHERE email='admin@cinetix.com'",
+                    (generate_password_hash(os.environ["ADMIN_PASSWORD"]),))
     c.commit(); c.close()
 
 try:
     seed()
 except pymysql.err.OperationalError as e:
     sys.exit(friendly_error(e))
+seeded_on = date.today()
+
+@app.before_request
+def refresh_showtimes():
+    """Server hosting menyala terus, jadi jadwal 4 hari ke depan diisi ulang setiap ganti hari."""
+    global seeded_on
+    if seeded_on != date.today():
+        seed()
+        seeded_on = date.today()
+
 if __name__ == "__main__":
     app.run(port=5000)

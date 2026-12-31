@@ -1,0 +1,8 @@
+# jangan diunggah ke GitHub
+.secret_key
+cinetix.db
+.env
+static/uploads/
+__pycache__/
+*.pyc
+*.zip
